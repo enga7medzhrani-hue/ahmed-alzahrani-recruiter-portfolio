@@ -51,7 +51,9 @@ AHMED ALZAHRANI — RECRUITER PORTFOLIO PACKAGE
 8) LAST TEST DATE / آخر اختبار
    2026-12-14 — index.html redesign: headless Chromium render at 1440px
    and 390px in Arabic and English, no script errors, no horizontal
-   overflow. PDFs and VCF not re-tested in this change (unchanged files).
+   overflow. CV PDFs re-rendered with WeasyPrint (2 pages each, text
+   extraction checked), VCF fields checked, standalone copy opened
+   headless with embedded PDFs/VCF resolving to blob URLs.
 
 9) QR TEST RESULTS / نتائج اختبار QR
    NOT APPLICABLE YET — QR intentionally not generated (no real URL).
