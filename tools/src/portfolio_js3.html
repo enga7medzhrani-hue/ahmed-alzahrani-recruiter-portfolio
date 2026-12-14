@@ -11,66 +11,132 @@ try {
 const lockIcon = '<svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><rect x="3" y="11" width="18" height="11" rx="2"/><path d="M7 11V7a5 5 0 0 1 10 0v4"/></svg>';
 const checkIcon = '<svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="#217C74" stroke-width="2.5" aria-hidden="true"><path d="M20 6 9 17l-5-5"/></svg>';
 const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const still = !!(window.matchMedia && window.matchMedia('(prefers-reduced-motion: reduce)').matches);
 
-/* ---------- Per-project coded visuals ---------- */
-const vizLabels = {
-  scrFlow:{
-    ar:["الطلب","الاستلام والفرز","التقييم","بوابة قرار التوريد","التخصيص / التعاقد","التسليم","تأكيد استلام المشروع","الإغلاق"],
-    en:["Request","Intake","Assessment","Sourcing Gate","Allocation / Contracting","Delivery","Project Receipt Confirmation","Closure"]
-  },
-  scrBranch:{ar:{lbl:"مسارا التلبية:",a:"توفير داخلي In-source",b:"استئجار خارجي Out-source"},en:{lbl:"Fulfillment paths:",a:"In-source",b:"Out-source"}},
-  dash:{
-    ar:{status:"حالة العقود",active:"نشط · قرب الانتهاء · منتهٍ",expiry:"توزيع الانتهاء",addendum:"نشاط الملاحق",dq:"مؤشر جودة البيانات",masked:"مموّه — نسخة عامة",portfolio:"توزيع المحفظة",refresh:"يُحدَّث مع كل تحديث للبيانات"},
-    en:{status:"Contract Status",active:"Active · Near expiry · Expired",expiry:"Expiry Distribution",addendum:"Addendum Activity",dq:"Data Quality Indicator",masked:"Masked — public view",portfolio:"Portfolio Breakdown",refresh:"Updated with each data refresh"}
-  },
-  cmp:{
-    ar:{a:"الاستئجار — التعرض المتكرر",aItems:["إنفاق إيجاري متكرر","مرونة تعاقدية","اعتماد على التوافر الخارجي"],b:"التملك — الاعتبارات",bItems:["كلفة التملك والصيانة","الاستخدام الفعلي","التوافر والقيمة المتبقية"],banner:"يتطلب تحققًا ماليًا وتشغيليًا نهائيًا"},
-    en:{a:"Rent — Recurring Exposure",aItems:["Recurring rental spend","Contractual flexibility","Dependence on external availability"],b:"Own — Considerations",bItems:["Ownership & maintenance cost","Actual utilization","Availability & residual value"],banner:"Final financial & operational validation required"}
-  },
-  pipe:{
-    ar:["مستخرجات Oracle","التحقق من البنية","التنظيف والتوحيد","فحوصات الجودة","بيانات مجهزة","Power BI"],
-    en:["Oracle Exports","Structure Validation","Cleaning & Standardization","Quality Checks","Prepared Dataset","Power BI"]
-  }
-};
+/* ---------- Hero: lifecycle ring ---------- */
+function cycleSVG(){
+  const t = ui[lang], S = t.stages;
+  const cx = 240, cy = 205, R = 112, rad = Math.PI/180;
+  const A = [-90,-18,54,126,198];
+  /* label anchor per stage: x centre, y of the line nearest the node, and whether lines stack up or down */
+  const L = [{x:240,y:56,up:true},{x:405,y:133,up:true},{x:318,y:332,up:false},{x:162,y:342,up:false},{x:76,y:138,up:true}];
+  const pt = a => [cx + R*Math.cos(a*rad), cy + R*Math.sin(a*rad)];
+  let o = `<svg viewBox="0 0 480 376" role="img" aria-label="${esc(t.cycleAria)}">`;
+  o += `<circle cx="${cx}" cy="${cy}" r="${R}" fill="none" stroke="#C3D0DC" stroke-width="2.5"/>`;
+  A.forEach(a=>{
+    const m = a + 36, [x,y] = pt(m);
+    o += `<path d="M-4,-5.5 L3,0 L-4,5.5" transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) rotate(${m+90})" fill="none" stroke="#7F95AA" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+  });
+  o += `<circle cx="${cx}" cy="${cy}" r="66" fill="#EDF2F6" stroke="#D8E0E8"/>`;
+  o += `<text class="cy-core-t" x="${cx}" y="${cy-8}">${esc(t.coreT)}</text>`;
+  o += `<text class="cy-core-s" x="${cx}" y="${cy+13}">Oracle · Python</text><text class="cy-core-s" x="${cx}" y="${cy+29}">Power BI</text>`;
+  if (!still) o += `<circle r="4.5" fill="#217C74"><animateMotion dur="18s" repeatCount="indefinite" path="M${cx},${cy-R} A${R},${R} 0 0 1 ${cx},${cy+R} A${R},${R} 0 0 1 ${cx},${cy-R}"/></circle>`;
+  S.forEach((s,i)=>{
+    const [x,y] = pt(A[i]), l = L[i];
+    const lines = s.n.map(n=>({c:'cy-name'+(s.id?'':' off'), tx:n, h:21}));
+    if (s.p) lines.push({c:'cy-proj', tx:s.p, h:19});
+    let txt = '';
+    if (l.up){ let yy = l.y; for (let k=lines.length-1;k>=0;k--){ txt = `<text class="${lines[k].c}" x="${l.x}" y="${yy}">${esc(lines[k].tx)}</text>` + txt; yy -= lines[k].h; } }
+    else { let yy = l.y; lines.forEach(ln=>{ txt += `<text class="${ln.c}" x="${l.x}" y="${yy}">${esc(ln.tx)}</text>`; yy += ln.h - 1; }); }
+    if (s.id){
+      o += `<a href="#case-${s.id}" aria-label="${esc(s.n.join(' ')+': '+s.p)}"><circle class="cy-node" cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="21" fill="#217C74" stroke="#fff" stroke-width="3"/><text class="cy-no" x="${x.toFixed(1)}" y="${(y+5).toFixed(1)}">${cards[s.id].no}</text>${txt}</a>`;
+    } else {
+      o += `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="11" fill="#fff" stroke="#8FA2B4" stroke-width="1.8" stroke-dasharray="4 3"/>${txt}`;
+    }
+  });
+  return o + '</svg>';
+}
 
-function arrowSpan(){ return `<span class="flow-arrow" aria-hidden="true">${lang==='ar'?'←':'→'}</span>`; }
-
-function vizFor(p){
-  const badge = `<span class="viz-badge">${esc(ui[lang].anonBadge)}</span>`;
-  if (p.id === 'scr'){
-    const steps = vizLabels.scrFlow[lang].map((s,i)=>`<span class="flow-step${i===3?' gate':''}">${esc(s)}</span>`).join(arrowSpan());
-    const b = vizLabels.scrBranch[lang];
-    return `<div class="viz"><div class="viz-frame">${badge}
-      <div class="flow">${steps}</div>
-      <div class="flow-branch"><span class="branch-lbl">${esc(b.lbl)}</span><span class="branch-chip">${esc(b.a)}</span><span class="branch-chip">${esc(b.b)}</span></div>
-    </div></div>`;
-  }
-  if (p.id === 'contracts'){
-    const d = vizLabels.dash[lang];
-    return `<div class="viz"><div class="viz-frame">${badge}
-      <div class="mini-dash">
-        <div class="md-tile"><div class="md-lbl">${esc(d.status)}</div><div class="md-val">▮▮▮▮▯</div><div class="md-lbl" style="text-transform:none;margin-top:3px">${esc(d.active)}</div></div>
-        <div class="md-tile"><div class="md-lbl">${esc(d.expiry)}</div><div class="md-bar"><i style="height:35%"></i><i style="height:55%"></i><i style="height:80%" class="warn"></i><i style="height:45%"></i><i style="height:65%"></i><i style="height:30%"></i></div></div>
-        <div class="md-tile"><div class="md-lbl">${esc(d.addendum)}</div><div class="md-bar"><i style="height:30%" class="warn"></i><i style="height:50%" class="warn"></i><i style="height:75%" class="warn"></i><i style="height:90%" class="warn"></i></div></div>
-        <div class="md-tile"><div class="md-lbl">${esc(d.dq)}</div><div class="md-track"><span class="md-fill" style="display:block;width:72%"></span></div><div class="md-lbl" style="text-transform:none;margin-top:5px">${esc(d.masked)}</div></div>
-        <div class="md-tile" style="grid-column:span 2"><div class="md-lbl">${esc(d.portfolio)}</div><div class="md-bar"><i style="height:85%"></i><i style="height:60%"></i><i style="height:48%"></i><i style="height:40%"></i><i style="height:26%"></i><i style="height:20%"></i><i style="height:14%"></i></div></div>
+/* ---------- Per-project figures ---------- */
+function figsFor(id){
+  const f = figText[lang];
+  if (id === 'scr'){
+    const dots = '<i></i>'.repeat(5) + '<i class="b"></i>'.repeat(4) + '<i class="c"></i>';
+    const flow = f.flow.map((s,i)=> i===3
+      ? `<li class="gate">${esc(s)} <span class="gate-new">${esc(f.gateNew)}</span></li>`
+      : `<li>${esc(s)}</li>`).join('');
+    return `
+      <div class="fig">
+        <h4>${esc(f.tenTitle)}</h4>
+        <div class="ten-of">${esc(f.tenOf)}</div>
+        <div class="ten" aria-hidden="true">${dots}</div>
+        <ul class="ten-key"><li>${esc(f.g1)}</li><li class="b">${esc(f.g2)}</li><li class="c">${esc(f.g3)}</li></ul>
+        <div class="axis" aria-hidden="true"><i class="s1"></i><i class="s2"></i><i class="s3"></i></div>
+        <div class="ticks" aria-hidden="true">
+          <div class="t1"><b>0</b></div>
+          <div class="t2"><b>10</b>${esc(f.med)}</div>
+          <div class="t3"><b>63</b>${esc(f.p90)}</div>
+        </div>
+        <div class="axis-unit">${esc(f.unit)}</div>
+        <p class="fig-note">${esc(f.tenNote)}</p>
       </div>
-      <div class="md-lbl" style="margin-top:9px;text-transform:none">${esc(d.refresh)}</div>
-    </div></div>`;
+      <div class="fig">
+        <h4>${esc(f.flowTitle)}</h4>
+        <ol class="pline">${flow}</ol>
+        <div class="branch"><span class="branch-lbl">${esc(f.branchLbl)}</span><span class="branch-chip">${esc(f.inS)}</span><span class="branch-chip">${esc(f.outS)}</span></div>
+        <p class="fig-note">${esc(f.flowNote)}</p>
+      </div>`;
   }
-  if (p.id === 'rent-vs-own'){
-    const c = vizLabels.cmp[lang];
-    return `<div class="viz"><div class="viz-frame">${badge}
-      <div class="cmp">
-        <div class="cmp-col"><h5>${esc(c.a)}</h5><ul>${c.aItems.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
-        <div class="cmp-col"><h5>${esc(c.b)}</h5><ul>${c.bItems.map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>
-        <div class="cmp-banner">${esc(c.banner)}</div>
+  if (id === 'contracts'){
+    const hs = [38,62,84,52,70,44,30,58,36,48,26,40];
+    const bars = hs.map((h,i)=>`<i style="height:${h}%"${i<3?' class="w"':''}></i>`).join('');
+    const ba = f.ba.map(r=>`<div class="ba-cell">${esc(r[0])}</div><span class="ba-arrow" aria-hidden="true">${lang==='ar'?'←':'→'}</span><div class="ba-cell after">${esc(r[1])}</div>`).join('');
+    return `
+      <div class="fig">
+        <div class="dash">
+          <div class="dash-bar"><b>${esc(f.dashTitle)}</b><span><svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" aria-hidden="true"><path d="M21 12a9 9 0 1 1-3-6.7"/><path d="M21 4v5h-5"/></svg>${esc(f.dashRefresh)}</span></div>
+          <div class="dash-body">
+            <div class="kpi"><span>${esc(f.k1)}</span><b aria-hidden="true">•••</b></div>
+            <div class="kpi w"><span>${esc(f.k2)}</span><b aria-hidden="true">•••</b></div>
+            <div class="kpi x"><span>${esc(f.k3)}</span><b aria-hidden="true">•••</b></div>
+            <div class="dc"><h5>${esc(f.c1)}</h5>
+              <svg width="84" height="84" viewBox="0 0 84 84" aria-hidden="true"><g transform="rotate(-90 42 42)" fill="none" stroke-width="13">
+                <circle cx="42" cy="42" r="30" stroke="#217C74" stroke-dasharray="104 188.5"/>
+                <circle cx="42" cy="42" r="30" stroke="#B4690E" stroke-dasharray="36 188.5" stroke-dashoffset="-106"/>
+                <circle cx="42" cy="42" r="30" stroke="#93A6B8" stroke-dasharray="44.5 188.5" stroke-dashoffset="-144"/>
+              </g></svg>
+            </div>
+            <div class="dc wide"><h5>${esc(f.c2)}</h5><div class="bars" aria-hidden="true">${bars}</div></div>
+            <div class="dc full"><h5>${esc(f.c3)}</h5><div class="stack" aria-hidden="true"><i style="flex:5"></i><i class="b" style="flex:6"></i></div>
+              <div class="lg"><span>${esc(f.orig)}</span><span class="b">${esc(f.add)}</span></div></div>
+          </div>
+        </div>
+        <p class="fig-note">${esc(f.dashNote)}</p>
       </div>
-    </div></div>`;
+      <div class="fig">
+        <h4>${esc(f.baTitle)}</h4>
+        <div class="ba"><span class="ba-h">${esc(f.before)}</span><span class="ba-sp"></span><span class="ba-h after">${esc(f.after)}</span>${ba}</div>
+      </div>`;
   }
-  if (p.id === 'oracle'){
-    const steps = vizLabels.pipe[lang].map(s=>`<span class="flow-step">${esc(s)}</span>`).join(arrowSpan());
-    return `<div class="viz"><div class="viz-frame">${badge}<div class="flow">${steps}</div></div></div>`;
+  if (id === 'oracle'){
+    const sheet = (x,y,r,w)=>`<g transform="translate(${x} ${y}) rotate(${r})"><rect x="-16" y="-21" width="32" height="42" rx="3" fill="#fff" stroke="${w?'#B4690E':'#8FA7BC'}" stroke-width="1.6"/><path d="M-9,-10h18M-9,-3h18M-9,4h11" stroke="${w?'#E3C08F':'#B7C6D4'}" stroke-width="2.2" stroke-linecap="round"/></g>`;
+    const arrow = (a,b)=>`<path class="flowline" d="M${a},90H${b-7}" stroke="#2C5E88" stroke-width="2.2" fill="none"/><path d="M${b-9},84L${b},90L${b-9},96" fill="none" stroke="#2C5E88" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>`;
+    const row = (y,warn)=> warn
+      ? `<circle cx="214" cy="${y}" r="9" fill="#FAEEDB" stroke="#B4690E" stroke-width="1.6"/><path d="M214,${y-4.5}v5.5M214,${y+4}v.5" stroke="#B4690E" stroke-width="2.2" stroke-linecap="round"/><path d="M231,${y}h40" stroke="#E3C08F" stroke-width="3" stroke-linecap="round"/>`
+      : `<circle cx="214" cy="${y}" r="9" fill="#E3F0EE" stroke="#217C74" stroke-width="1.6"/><path d="M210,${y}l3,3l5,-6" fill="none" stroke="#217C74" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/><path d="M231,${y}h40" stroke="#B7C6D4" stroke-width="3" stroke-linecap="round"/>`;
+    const svg = `<svg class="pipe-svg" viewBox="0 0 640 180" aria-hidden="true">
+      ${sheet(42,48,-14)}${sheet(94,40,9,1)}${sheet(64,96,6)}${sheet(114,94,-18)}${sheet(38,140,12)}${sheet(98,144,-6,1)}
+      ${arrow(148,188)}
+      <rect x="194" y="32" width="92" height="116" rx="11" fill="#fff" stroke="#2C5E88" stroke-width="1.6"/>
+      ${row(58)}${row(90)}${row(122,1)}
+      ${arrow(300,346)}
+      <path d="M362,48V134A38,11 0 0 0 438,134V48" fill="#E3F0EE" stroke="#217C74" stroke-width="1.8"/>
+      <ellipse cx="400" cy="48" rx="38" ry="11" fill="#fff" stroke="#217C74" stroke-width="1.8"/>
+      <path d="M362,77A38,11 0 0 0 438,77M362,106A38,11 0 0 0 438,106" fill="none" stroke="#217C74" stroke-width="1.8"/>
+      ${arrow(456,504)}
+      <rect x="518" y="28" width="84" height="124" rx="7" fill="#fff" stroke="#0E2A44" stroke-width="1.8"/>
+      <rect x="528" y="39" width="44" height="7" rx="3.5" fill="#0E2A44"/>
+      <rect x="530" y="84" width="10" height="24" rx="1.5" fill="#7FA3C2"/><rect x="546" y="72" width="10" height="36" rx="1.5" fill="#7FA3C2"/><rect x="562" y="80" width="10" height="28" rx="1.5" fill="#7FA3C2"/><rect x="578" y="62" width="10" height="46" rx="1.5" fill="#217C74"/>
+      <path d="M528,108h64" stroke="#93A6B8" stroke-width="1.5"/>
+      <path d="M530,123h58M530,135h38" stroke="#B7C6D4" stroke-width="3" stroke-linecap="round"/>
+    </svg>`;
+    return `
+      <div class="fig">
+        <h4>${esc(f.pipeTitle)}</h4>
+        ${svg}
+        <div class="pipe-labels">${f.pipe.map(s=>`<span>${esc(s)}</span>`).join('')}</div>
+        <p class="fig-note">${esc(f.pipeNote)}</p>
+      </div>`;
   }
   return '';
 }
@@ -93,79 +159,71 @@ function render(){
 
   const nav = document.getElementById('mainNav');
   nav.setAttribute('aria-label', t.navAria);
-  const coreNav = ['projects','experience','contact'];
-  nav.innerHTML = Object.entries(t.nav).map(([k,v])=>`<a href="#${k}"${coreNav.includes(k)?' class="nav-core"':''}>${esc(v)}</a>`).join('');
+  nav.innerHTML = Object.entries(t.nav).map(([k,v])=>`<a href="#${k}">${esc(v)}</a>`).join('');
   const mm = document.getElementById('mobileMenuList');
   if (mm) mm.innerHTML = Object.entries(t.nav).map(([k,v])=>`<a href="#${k}">${esc(v)}</a>`).join('');
   const mb = document.getElementById('menuBtn');
   if (mb) mb.setAttribute('aria-label', t.menuOpen);
 
-  document.getElementById('proofGrid').innerHTML = proof.map(p=>`
-    <div class="proof-item"><div class="proof-num">${esc(p.num[lang])}</div><div class="proof-label">${esc(p.label[lang])}</div></div>
-  `).join('');
+  document.getElementById('cycleWrap').innerHTML = cycleSVG();
+
+  document.getElementById('numsBand').innerHTML = nums.map(n=>`
+    <div class="nums-item"><span class="nums-num num">${esc(n.num[lang])}</span><span class="nums-label">${esc(n.label[lang])}</span></div>`).join('');
 
   const arrow = lang==='ar' ? '←' : '→';
-  const fp = projects.find(p=>p.flagship);
-  document.getElementById('flagshipWrap').innerHTML = `
-    <article class="flagship project-card" data-card="${fp.id}">
-      <div class="card-top">
-        <span class="flagship-badge">${esc(t.flagship)}</span>
-        <span class="card-tag">${esc(fp.tag[lang])}</span>
-        <span class="card-status">${esc(fp.status[lang])}</span>
+  document.getElementById('casesWrap').innerHTML = projects.map(p=>{
+    const c = cards[p.id];
+    return `
+    <article class="case" id="case-${p.id}">
+      <div class="case-top">
+        <span class="case-no" aria-hidden="true">${c.no}</span>
+        <span class="chip-stage">${esc(t.stageLbl)}: ${esc(t.stages[c.stage].n.join(' '))}</span>
+        <span class="chip-tag">${esc(p.tag[lang])}</span>
+        <span class="chip-status">${esc(p.status[lang])}</span>
       </div>
-      <h3>${esc(fp.title[lang])}</h3>
-      <p class="p-sum">${esc(fp.summary[lang])}</p>
-      ${vizFor(fp)}
-      <div class="p-role"><b>${esc(t.myRole)}</b>${esc(fp.role[lang])}</div>
-      <span class="metric">${lockIcon}<span>${esc(fp.metric[lang])}</span></span>
-      <button type="button" class="open-case-study" data-project="${fp.id}" id="card-${fp.id}"
-        aria-haspopup="dialog" aria-controls="modalRoot" aria-expanded="false">${esc(t.open)} ${arrow}</button>
+      <h3>${esc(c.title[lang])}</h3>
+      <div class="case-grid">
+        <div class="figs">${figsFor(p.id)}</div>
+        <div class="kv">
+          <div class="kv-row"><b>${esc(t.problem)}</b><p>${esc(c.problem[lang])}</p></div>
+          <div class="kv-row"><b>${esc(t.role)}</b><p>${esc(c.role[lang])}</p></div>
+          <div class="kv-row result"><b>${esc(t.result)}</b><p>${esc(c.result[lang])}</p></div>
+          <div class="chips">${p.tools[lang].map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>
+          <button type="button" class="open-case-study" data-project="${p.id}" id="card-${p.id}"
+            aria-haspopup="dialog" aria-controls="modalRoot" aria-expanded="false">${esc(t.open)} ${arrow}</button>
+        </div>
+      </div>
     </article>`;
-
-  document.getElementById('projectGrid').innerHTML = projects.filter(p=>!p.flagship).map(p=>`
-    <article class="pcard project-card" data-card="${p.id}">
-      <div class="card-top"><span class="card-tag">${esc(p.tag[lang])}</span><span class="card-status">${esc(p.status[lang])}</span></div>
-      <h3>${esc(p.title[lang])}</h3>
-      <p class="p-sum">${esc(p.summary[lang])}</p>
-      ${vizFor(p)}
-      <div class="p-role"><b>${esc(t.myRole)}</b>${esc(p.role[lang])}</div>
-      <span class="metric">${lockIcon}<span>${esc(p.metric[lang])}</span></span>
-      <button type="button" class="open-case-study" data-project="${p.id}" id="card-${p.id}"
-        aria-haspopup="dialog" aria-controls="modalRoot" aria-expanded="false">${esc(t.open)} ${arrow}</button>
-    </article>
-  `).join('');
+  }).join('');
 
   document.getElementById('methodWrap').innerHTML = methodology.map((m,i)=>`
-    <div class="method-step"><div class="method-idx" aria-hidden="true">${i+1}</div><h3>${esc(m.t[lang])}</h3><p>${esc(m.d[lang])}</p></div>
-  `).join(`<span class="method-arrow" aria-hidden="true">${lang==='ar'?'←':'→'}</span>`);
+    <li><span class="step-idx" aria-hidden="true">0${i+1}</span><h3>${esc(m.t[lang])}</h3><p>${esc(m.d[lang])}</p></li>`).join('');
 
-  document.getElementById('journeyWrap').innerHTML = journey.map(j=>`
-    <article class="journey-item">
-      <div class="journey-period">${esc(j.period[lang])}</div>
-      <div class="journey-body">
+  document.getElementById('journeyWrap').innerHTML = `
+    <div class="scale" aria-hidden="true">${journey.map(j=>`<div style="flex:${j.months}"><i class="k-${j.k}"></i><span>${j.year}</span></div>`).join('')}</div>
+    <div class="jcols">${journey.map(j=>`
+      <div class="jcol">
+        <span class="jkey"><i class="k-${j.k}"></i>${esc(j.period[lang])}</span>
         <h3>${esc(j.t[lang])}</h3>
-        <div class="journey-org">${esc(j.org[lang])}</div>
+        <div class="jorg">${esc(j.org[lang])}</div>
         <ul>${j.d[lang].map(x=>`<li>${esc(x)}</li>`).join('')}</ul>
-      </div>
-    </article>
-  `).join('');
+      </div>`).join('')}</div>
+    <div class="edu">
+      <div><h3>${esc(t.eduTitle)}</h3><p>${esc(education.degree[lang])}</p></div>
+      <div><h3>${esc(t.certTitle)}</h3><div class="chips">${education.certs[lang].map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div></div>
+    </div>`;
 
-  document.getElementById('skillsWrap').innerHTML = skillGroups.map(g=>`
-    <div class="skill-card"><h3>${esc(g.t[lang])}</h3><div class="chips">${g.items[lang].map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div></div>
-  `).join('');
-
-  document.getElementById('eduWrap').innerHTML = `
-    <div class="edu-card"><h3>${esc(education.degree.t[lang])}</h3><p class="edu-degree">${esc(education.degree.body[lang])}</p></div>
-    <div class="edu-card"><h3>${esc(education.certs.t[lang])}</h3><ul>${education.certs.items[lang].map(x=>`<li>${esc(x)}</li>`).join('')}</ul></div>`;
+  document.getElementById('skillsWrap').innerHTML = `
+    <table class="matrix">
+      <thead><tr><th scope="col" style="text-align:start">${esc(t.toolCol)}</th>${matrix.cols[lang].map((c,i)=>`<th scope="col"><b>0${i+1}</b>${esc(c)}</th>`).join('')}</tr></thead>
+      <tbody>${matrix.rows.map(r=>`<tr><th scope="row">${esc(r.t[lang])}</th>${r.on.map(v=> v
+        ? `<td><span class="mdot" role="img" aria-label="${esc(t.usedYes)}"></span></td>`
+        : `<td><span class="mnone" role="img" aria-label="${esc(t.usedNo)}"></span></td>`).join('')}</tr>`).join('')}</tbody>
+    </table>
+    <div class="also"><b>${esc(t.also)}</b>${matrix.also[lang].map(x=>`<span class="chip">${esc(x)}</span>`).join('')}</div>`;
 
   document.querySelectorAll('.open-case-study').forEach(btn=>{
-    btn.addEventListener('click', e=>{ e.stopPropagation(); openModal(btn.dataset.project); });
-  });
-  document.querySelectorAll('.project-card').forEach(card=>{
-    card.addEventListener('click', ()=>{
-      if (window.getSelection && String(window.getSelection())) return;
-      openModal(card.dataset.card);
-    });
+    btn.addEventListener('click', ()=> openModal(btn.dataset.project));
   });
 
   if (modalOpenId) fillModal(modalOpenId);
@@ -205,6 +263,7 @@ function openModal(id, fromHash){
   modalOpenId = id;
   fillModal(id);
   overlay.classList.add('open');
+  overlay.scrollTop = 0;
   document.body.style.overflow = 'hidden';
   if (lastTrigger) lastTrigger.setAttribute('aria-expanded','true');
   document.querySelectorAll('body > header, body > main, body > footer').forEach(el=>{
@@ -228,7 +287,9 @@ function closeModal(){
   try {
     if (location.hash) history.replaceState(null, '', location.pathname + location.search);
   } catch(e){}
-  if (lastTrigger) { lastTrigger.focus(); lastTrigger = null; }
+  const back = lastTrigger && document.getElementById(lastTrigger.id);
+  if (back) back.focus();
+  lastTrigger = null;
 }
 
 document.getElementById('modalClose').addEventListener('click', closeModal);

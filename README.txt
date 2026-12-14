@@ -3,8 +3,9 @@ AHMED ALZAHRANI — RECRUITER PORTFOLIO PACKAGE
 حزمة بورتفوليو التوظيف — أحمد الزهراني
 
 1) FINAL PORTFOLIO URL / الرابط النهائي
-   PENDING — not published yet. No QR exists in this package because no
-   real HTTPS URL exists yet. After publishing, run:
+   https://ahmed-alzahrani-recruiter-portfolio.vercel.app
+   (Vercel production, auto-deployed from the main branch.)
+   To generate the QR and cards for this URL, run:
        python3 tools/finalize_after_publish.py https://<your-final-url>/
    (requires: pip install weasyprint segno pyzbar pillow vobject
     plus the libzbar0 system package for QR decode verification)
@@ -48,8 +49,9 @@ AHMED ALZAHRANI — RECRUITER PORTFOLIO PACKAGE
    Keep the URL unlisted; do not link it from any public page or sitemap.
 
 8) LAST TEST DATE / آخر اختبار
-   2026-08-14 — automated DOM tests (jsdom), HTML5 parse, CSS parse,
-   PDF render + metadata check, VCF parse check. See delivery report.
+   2026-12-14 — index.html redesign: headless Chromium render at 1440px
+   and 390px in Arabic and English, no script errors, no horizontal
+   overflow. PDFs and VCF not re-tested in this change (unchanged files).
 
 9) QR TEST RESULTS / نتائج اختبار QR
    NOT APPLICABLE YET — QR intentionally not generated (no real URL).
